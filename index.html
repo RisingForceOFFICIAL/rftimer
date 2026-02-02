@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFTimer</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#0ea5e9;--accent2:#67e8f9;--bg:#0a0a0a;--bg2:#111;--bg3:#1a1a1a;--text:#e5e5e5;--text2:#a3a3a3;--border:#333;--radius:12px}
+.light{--bg:#f5f5f5;--bg2:#fff;--bg3:#e5e5e5;--text:#1a1a1a;--text2:#555;--border:#ccc}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;transition:background .3s,color .3s}
+.header{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:600px;padding:24px 16px 8px}
+.logo{font-size:1.6rem;font-weight:800;letter-spacing:2px}
+.logo span{color:var(--accent)}
+.controls-top{display:flex;gap:8px}
+.icon-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);width:38px;height:38px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.1rem;transition:all .2s}
+.icon-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tabs{display:flex;gap:4px;background:var(--bg3);border-radius:var(--radius);padding:4px;margin:16px 0;width:100%;max-width:360px}
+.tab{flex:1;padding:10px;text-align:center;border-radius:calc(var(--radius) - 4px);cursor:pointer;font-weight:600;font-size:.9rem;color:var(--text2);transition:all .25s;border:none;background:transparent}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(14,165,233,.3)}
+.container{width:100%;max-width:600px;padding:0 16px 32px}
+.display-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:32px 16px;text-align:center;margin-bottom:20px;position:relative;transition:all .3s}
+.display-wrap.flash{animation:flash .5s ease infinite}
+@keyframes flash{0%,100%{background:var(--bg2)}50%{background:rgba(14,165,233,.25)}}
+.time-display{font-family:'Courier New',monospace;font-size:clamp(3rem,12vw,5.5rem);font-weight:700;color:var(--text);letter-spacing:2px;line-height:1.1;transition:color .3s}
+.time-display .ms{font-size:.5em;color:var(--accent2)}
+.btn-row{display:flex;gap:10px;justify-content:center;margin-bottom:20px;flex-wrap:wrap}
+.btn{padding:12px 28px;border-radius:var(--radius);font-size:1rem;font-weight:600;cursor:pointer;border:2px solid transparent;transition:all .2s;min-width:100px}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#0284c7;border-color:#0284c7}
+.btn-secondary{background:var(--bg3);color:var(--text);border-color:var(--border)}
+.btn-secondary:hover{border-color:var(--accent)}
+.btn-danger{background:#dc2626;color:#fff;border-color:#dc2626}
+.btn-danger:hover{background:#b91c1c}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.section{display:none}
+.section.active{display:block}
+.laps{max-height:300px;overflow-y:auto;border-radius:var(--radius);background:var(--bg2);border:1px solid var(--border)}
+.laps:empty{display:none}
+.lap-header,.lap-row{display:grid;grid-template-columns:50px 1fr 1fr;padding:10px 16px;font-size:.85rem}
+.lap-header{background:var(--bg3);color:var(--text2);font-weight:700;position:sticky;top:0}
+.lap-row{border-top:1px solid var(--border)}
+.lap-row:nth-child(even){background:rgba(255,255,255,.02)}
+.lap-num{color:var(--accent);font-weight:700}
+.countdown-set{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:20px}
+.time-col{display:flex;flex-direction:column;align-items:center;gap:4px}
+.time-col label{font-size:.7rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.spin-btn{width:48px;height:32px;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.spin-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.time-input{width:64px;height:48px;text-align:center;font-size:1.5rem;font-family:'Courier New',monospace;font-weight:700;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:8px;outline:none;transition:border .2s}
+.time-input:focus{border-color:var(--accent)}
+.sep{font-size:2rem;font-weight:700;color:var(--text2);padding-top:18px}
+.presets{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:20px}
+.preset{padding:8px 16px;border-radius:20px;background:var(--bg3);border:1px solid var(--border);color:var(--text);cursor:pointer;font-size:.85rem;font-weight:600;transition:all .2s}
+.preset:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fullscreen-overlay{display:none;position:fixed;inset:0;background:var(--bg);z-index:1000;align-items:center;justify-content:center;flex-direction:column;gap:24px}
+.fullscreen-overlay.show{display:flex}
+.fullscreen-overlay .time-display{font-size:clamp(4rem,18vw,10rem)}
+.fullscreen-overlay .exit-fs{position:absolute;top:20px;right:20px}
+@media(max-width:480px){.btn{min-width:80px;padding:10px 16px;font-size:.9rem}.time-input{width:52px;height:40px;font-size:1.2rem}.countdown-set{gap:4px}}
+.laps::-webkit-scrollbar{width:6px}.laps::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="logo"><span>RF</span>Timer</div>
+  <div class="controls-top">
+    <button class="icon-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+    <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">☀</button>
+  </div>
+</div>
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('stopwatch')">Stopwatch</button>
+  <button class="tab" onclick="switchTab('countdown')">Countdown</button>
+</div>
+<div class="container">
+  <!-- Stopwatch -->
+  <div class="section active" id="sec-stopwatch">
+    <div class="display-wrap" id="sw-display-wrap">
+      <div class="time-display" id="sw-display">00:00:00<span class="ms">.000</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="sw-start" onclick="swToggle()">Start</button>
+      <button class="btn btn-secondary" id="sw-lap" onclick="swLap()" disabled>Lap</button>
+      <button class="btn btn-danger" id="sw-reset" onclick="swReset()" disabled>Reset</button>
+    </div>
+    <div class="laps" id="sw-laps"></div>
+  </div>
+  <!-- Countdown -->
+  <div class="section" id="sec-countdown">
+    <div class="display-wrap" id="cd-display-wrap">
+      <div class="time-display" id="cd-display">00:00:00</div>
+    </div>
+    <div class="countdown-set" id="cd-setter">
+      <div class="time-col">
+        <label>Hours</label>
+        <button class="spin-btn" onclick="spin('h',1)">▲</button>
+        <input class="time-input" id="cd-h" type="number" min="0" max="99" value="0">
+        <button class="spin-btn" onclick="spin('h',-1)">▼</button>
+      </div>
+      <div class="sep">:</div>
+      <div class="time-col">
+        <label>Min</label>
+        <button class="spin-btn" onclick="spin('m',1)">▲</button>
+        <input class="time-input" id="cd-m" type="number" min="0" max="59" value="0">
+        <button class="spin-btn" onclick="spin('m',-1)">▼</button>
+      </div>
+      <div class="sep">:</div>
+      <div class="time-col">
+        <label>Sec</label>
+        <button class="spin-btn" onclick="spin('s',1)">▲</button>
+        <input class="time-input" id="cd-s" type="number" min="0" max="59" value="0">
+        <button class="spin-btn" onclick="spin('s',-1)">▼</button>
+      </div>
+    </div>
+    <div class="presets">
+      <button class="preset" onclick="setPreset(60)">1 min</button>
+      <button class="preset" onclick="setPreset(300)">5 min</button>
+      <button class="preset" onclick="setPreset(600)">10 min</button>
+      <button class="preset" onclick="setPreset(900)">15 min</button>
+      <button class="preset" onclick="setPreset(1800)">30 min</button>
+      <button class="preset" onclick="setPreset(3600)">1 hr</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="cd-start" onclick="cdToggle()">Start</button>
+      <button class="btn btn-danger" id="cd-reset" onclick="cdReset()" disabled>Reset</button>
+    </div>
+  </div>
+</div>
+<!-- Fullscreen overlay -->
+<div class="fullscreen-overlay" id="fs-overlay">
+  <div class="time-display" id="fs-display">00:00:00</div>
+  <button class="icon-btn exit-fs" onclick="toggleFullscreen()" title="Exit fullscreen">✕</button>
+</div>
+<script>
+// --- Audio ---
+let audioCtx;
+function beep(){
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.connect(g);g.connect(audioCtx.destination);
+  o.type='square';o.frequency.value=880;
+  g.gain.setValueAtTime(.3,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.5);
+  o.start();o.stop(audioCtx.currentTime+.5);
+}
+
+// --- Theme ---
+let dark=true;
+function toggleTheme(){
+  dark=!dark;
+  document.body.classList.toggle('light',!dark);
+  document.getElementById('themeBtn').textContent=dark?'☀':'🌙';
+}
+
+// --- Tabs ---
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',i===(t==='stopwatch'?0:1)));
+  document.getElementById('sec-stopwatch').classList.toggle('active',t==='stopwatch');
+  document.getElementById('sec-countdown').classList.toggle('active',t==='countdown');
+}
+
+// --- Fullscreen ---
+let fsActive=false;
+function toggleFullscreen(){
+  fsActive=!fsActive;
+  document.getElementById('fs-overlay').classList.toggle('show',fsActive);
+}
+
+// --- Format ---
+function fmt(ms,showMs){
+  const neg=ms<0;if(neg)ms=-ms;
+  const h=Math.floor(ms/3600000);
+  const m=Math.floor((ms%3600000)/60000);
+  const s=Math.floor((ms%60000)/1000);
+  const mil=ms%1000;
+  let str=(neg?'-':'')+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  if(showMs)str+='<span class="ms">.'+String(mil).padStart(3,'0')+'</span>';
+  return str;
+}
+
+function updateDisplay(id,html){
+  document.getElementById(id).innerHTML=html;
+  if(fsActive){
+    const active=document.querySelector('.section.active').id;
+    const src=active==='sec-stopwatch'?'sw-display':'cd-display';
+    document.getElementById('fs-display').innerHTML=document.getElementById(src).innerHTML;
+  }
+}
+
+// --- Stopwatch ---
+let swRunning=false,swStart=0,swElapsed=0,swInterval=null,swLaps=[];
+function swUpdate(){
+  const t=swElapsed+(Date.now()-swStart);
+  updateDisplay('sw-display',fmt(t,true));
+}
+function swToggle(){
+  if(!swRunning){
+    swStart=Date.now();
+    swInterval=setInterval(swUpdate,31);
+    swRunning=true;
+    document.getElementById('sw-start').textContent='Stop';
+    document.getElementById('sw-start').classList.replace('btn-primary','btn-secondary');
+    document.getElementById('sw-lap').disabled=false;
+    document.getElementById('sw-reset').disabled=false;
+  }else{
+    swElapsed+=Date.now()-swStart;
+    clearInterval(swInterval);
+    swRunning=false;
+    document.getElementById('sw-start').textContent='Start';
+    document.getElementById('sw-start').classList.replace('btn-secondary','btn-primary');
+  }
+}
+function swLap(){
+  if(!swRunning)return;
+  const total=swElapsed+(Date.now()-swStart);
+  const prev=swLaps.length?swLaps[swLaps.length-1].total:0;
+  swLaps.push({total,delta:total-prev});
+  renderLaps();
+}
+function renderLaps(){
+  const el=document.getElementById('sw-laps');
+  if(!swLaps.length){el.innerHTML='';return;}
+  let html='<div class="lap-header"><div>#</div><div>Split</div><div>Lap</div></div>';
+  for(let i=swLaps.length-1;i>=0;i--){
+    const l=swLaps[i];
+    html+=`<div class="lap-row"><div class="lap-num">${i+1}</div><div>${fmt(l.total,true)}</div><div>${fmt(l.delta,true)}</div></div>`;
+  }
+  el.innerHTML=html;
+}
+function swReset(){
+  clearInterval(swInterval);swRunning=false;swElapsed=0;swLaps=[];
+  updateDisplay('sw-display','00:00:00<span class="ms">.000</span>');
+  document.getElementById('sw-start').textContent='Start';
+  document.getElementById('sw-start').classList.replace('btn-secondary','btn-primary');
+  document.getElementById('sw-lap').disabled=true;
+  document.getElementById('sw-reset').disabled=true;
+  document.getElementById('sw-laps').innerHTML='';
+}
+
+// --- Countdown ---
+let cdRunning=false,cdRemaining=0,cdTotal=0,cdInterval=null,cdStartT=0,cdAlarming=false;
+function spin(u,d){
+  const el=document.getElementById('cd-'+u);
+  let v=parseInt(el.value)||0;v+=d;
+  if(u==='h'){v=Math.max(0,Math.min(99,v));}
+  else{v=Math.max(0,Math.min(59,v));}
+  el.value=v;
+  cdUpdatePreview();
+}
+function cdGetSeconds(){
+  return((parseInt(document.getElementById('cd-h').value)||0)*3600+(parseInt(document.getElementById('cd-m').value)||0)*60+(parseInt(document.getElementById('cd-s').value)||0))*1000;
+}
+function cdUpdatePreview(){
+  updateDisplay('cd-display',fmt(cdGetSeconds(),false));
+}
+function setPreset(sec){
+  document.getElementById('cd-h').value=Math.floor(sec/3600);
+  document.getElementById('cd-m').value=Math.floor((sec%3600)/60);
+  document.getElementById('cd-s').value=sec%60;
+  cdUpdatePreview();
+}
+document.querySelectorAll('.time-input').forEach(el=>el.addEventListener('input',cdUpdatePreview));
+
+function cdUpdate(){
+  const left=cdRemaining-(Date.now()-cdStartT);
+  if(left<=0){
+    clearInterval(cdInterval);cdRunning=false;
+    updateDisplay('cd-display','00:00:00');
+    document.getElementById('cd-start').textContent='Start';
+    document.getElementById('cd-start').classList.replace('btn-secondary','btn-primary');
+    cdAlarm();
+    return;
+  }
+  updateDisplay('cd-display',fmt(left,false));
+}
+function cdAlarm(){
+  cdAlarming=true;
+  document.getElementById('cd-display-wrap').classList.add('flash');
+  let count=0;
+  const iv=setInterval(()=>{beep();count++;if(count>=6){clearInterval(iv);cdAlarming=false;document.getElementById('cd-display-wrap').classList.remove('flash');}},600);
+}
+function cdToggle(){
+  if(cdAlarming){cdAlarming=false;document.getElementById('cd-display-wrap').classList.remove('flash');return;}
+  if(!cdRunning){
+    if(cdRemaining<=0)cdRemaining=cdGetSeconds();
+    if(cdRemaining<=0)return;
+    cdStartT=Date.now();
+    cdInterval=setInterval(cdUpdate,50);
+    cdRunning=true;
+    document.getElementById('cd-start').textContent='Pause';
+    document.getElementById('cd-start').classList.replace('btn-primary','btn-secondary');
+    document.getElementById('cd-reset').disabled=false;
+    document.getElementById('cd-setter').style.display='none';
+    document.querySelector('.presets').style.display='none';
+  }else{
+    cdRemaining=cdRemaining-(Date.now()-cdStartT);
+    clearInterval(cdInterval);cdRunning=false;
+    document.getElementById('cd-start').textContent='Resume';
+    document.getElementById('cd-start').classList.replace('btn-secondary','btn-primary');
+  }
+}
+function cdReset(){
+  clearInterval(cdInterval);cdRunning=false;cdRemaining=0;cdAlarming=false;
+  document.getElementById('cd-display-wrap').classList.remove('flash');
+  document.getElementById('cd-start').textContent='Start';
+  document.getElementById('cd-start').classList.replace('btn-secondary','btn-primary');
+  document.getElementById('cd-reset').disabled=true;
+  document.getElementById('cd-setter').style.display='';
+  document.querySelector('.presets').style.display='';
+  cdUpdatePreview();
+}
+
+// --- Scroll wheel on inputs ---
+document.querySelectorAll('.time-input').forEach(el=>{
+  el.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const u=el.id.split('-')[1];
+    spin(u,e.deltaY<0?1:-1);
+  },{passive:false});
+});
+
+// Init
+cdUpdatePreview();
+</script>
+</body>
+</html>
